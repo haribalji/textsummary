@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Voice Summarizer</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Arial;
+        }
+
+        body{
+
+            background:#f4f4f4;
+
+            display:flex;
+
+            justify-content:center;
+
+            align-items:center;
+
+            height:100vh;
+
+        }
+
+        .container{
+
+            width:650px;
+
+            background:white;
+
+            padding:30px;
+
+            border-radius:12px;
+
+            box-shadow:0 0 10px rgba(0,0,0,.2);
+
+        }
+
+        h1{
+
+            text-align:center;
+
+            margin-bottom:20px;
+
+        }
+
+        p{
+
+            text-align:center;
+
+            margin-bottom:20px;
+
+        }
+
+        button{
+
+            padding:12px 20px;
+
+            margin:8px;
+
+            border:none;
+
+            border-radius:6px;
+
+            background:#2563eb;
+
+            color:white;
+
+            cursor:pointer;
+
+        }
+
+        button:hover{
+
+            background:#1d4ed8;
+
+        }
+
+        input{
+
+            margin-top:15px;
+
+        }
+
+        audio{
+
+            width:100%;
+
+            margin-top:20px;
+
+        }
+
+        
+
+        #status{
+
+            margin-top:15px;
+
+            color:green;
+
+            font-weight:bold;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1> voice summarizer</h1>
+
+<p>record your voice or upload an audio file.</p>
+
+<center>
+
+<button id="recordBtn">
+ start recording
+
+</button>
+
+<button id="stopBtn" disabled>
+
+ stop recording
+
+</button>
+
+<br>
+
+<input
+type="file"
+id="audioFile"
+accept=".ogg,.mp3,.wav,.m4a,.webm">
+
+</center>
+
+<audio id="player" controls></audio>
+
+<center>
+
+<button id="uploadBtn">
+
+ create summary
+
+</button>
+
+</center>
+
+<div id="status"></div>
+</div>
+
+<script>
+
+let recorder;
+
+let chunks=[];
+
+let audioBlob=null;
+
+const recordBtn=document.getElementById("recordBtn");
+
+const stopBtn=document.getElementById("stopBtn");
+
+const uploadBtn=document.getElementById("uploadBtn");
+
+const player=document.getElementById("player");
+
+recordBtn.onclick=async()=>{
+recordBtn.innerHTML="Recording...";
+const stream=await navigator.mediaDevices.getUserMedia({
+
+audio:true
+
+});
+
+recorder=new MediaRecorder(stream);
+
+chunks=[];
+
+recorder.ondataavailable=e=>{
+
+chunks.push(e.data);
+
+};
+
+recorder.onstop=()=>{
+recordBtn.innerHTML="Start Recording";
+audioBlob=new Blob(chunks,{
+
+type:"audio/ogg"
+
+});
+
+player.src=URL.createObjectURL(audioBlob);
+
+};
+
+recorder.start();
+
+recordBtn.disabled=true;
+
+stopBtn.disabled=false;
+
+}
+
+stopBtn.onclick=()=>{
+
+recorder.stop();
+
+recordBtn.disabled=false;
+
+stopBtn.disabled=true;
+
+}
+
+document.getElementById("audioFile").onchange=(e)=>{
+
+audioBlob=e.target.files[0];
+
+player.src=URL.createObjectURL(audioBlob);
+
+}
+
+uploadBtn.onclick=async()=>{
+
+if(audioBlob==null){
+
+alert("Please record or upload audio.");
+
+return;
+
+}
+
+const formData=new FormData();
+
+formData.append(
+
+"audio",
+
+audioBlob,
+
+"voice.ogg"
+
+);
+
+document.getElementById("status").innerHTML="Processing...";
+
+try{
+
+const response=await fetch(
+
+"http://127.0.0.1:5000/upload",
+
+{
+
+method:"POST",
+
+body:formData
+
+}
+
+);
+const data=await response.json();
+
+
+document.getElementById("status").innerHTML="Completed";
+
+}
+
+catch(e){
+
+document.getElementById("status").innerHTML="Server Error";
+
+console.log(e);
+
+}
+
+}
+
+</script>
+
+</body>
+
+</html>
